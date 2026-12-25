@@ -2,7 +2,7 @@
 
 Share Jellyfin activity through Discord's native Social SDK. JellyStatus runs inside Jellyfin. Each administrator supplies their own Discord application. No developer-hosted service is required.
 
-This build has passed offline tests. Live Discord authorization, artwork delivery, Quick Connect, catalog installation and activity visibility still need testing in a running Jellyfin deployment. Use a test profile first.
+This build has passed offline tests. Live Discord authorization, artwork delivery, Quick Connect and activity visibility still need testing in a running Jellyfin deployment. Use a test profile first.
 
 ## Installation
 
