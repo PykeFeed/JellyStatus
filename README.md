@@ -4,6 +4,14 @@ Share Jellyfin activity through Discord's native Social SDK. JellyStatus runs in
 
 This build has passed offline tests. Live Discord authorization, artwork delivery, Quick Connect and activity visibility still need testing in a running Jellyfin deployment. Use a test profile first.
 
+## Why JellyStatus
+
+- **Self-service without extra plugins.** Users manage their own profile on a built-in page, signing in with Jellyfin Quick Connect.
+- **Hide whole libraries.** Each profile chooses which libraries never show on Discord.
+- **Your own wording.** Templates control the details and state lines, with placeholders for title, year, series, episode, artist and more.
+- **Fine-grained privacy.** Turn progress, paused activity, artwork and client name on or off separately, and exclude clients or devices.
+- **Guided setup.** A step-by-step wizard, a dependency check and a 30-second test presence.
+
 ## Installation
 
 JellyStatus needs Jellyfin 12.4. Install it from the plugin repository, or copy the release ZIP by hand.
