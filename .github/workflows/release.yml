@@ -1,0 +1,50 @@
+name: Build JellyStatus release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+concurrency:
+  group: release-${{ github.ref }}
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Third-party files come from the private repository, using a read-only deploy key.
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/JellyStatus-dependencies
+          ssh-key: ${{ secrets.DEPS_DEPLOY_KEY }}
+          path: vendor
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Check the tag matches the project version
+        run: |
+          VERSION=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/JellyStatus.csproj)
+          if [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match project version $VERSION"; exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Test
+        run: |
+          dotnet run --project check -- --managed
+          node check/ui.cjs
+          node check/editor.cjs
+          node check/quick.cjs
+      - name: Build the plugin and source archives
+        run: |
+          python3 tools/build.py --repo "$GITHUB_REPOSITORY"
+          python3 tools/native-sources.py tools/linux-sources.json "dist/JellyStatus-$VERSION-linux-dependency-sources.zip"
+      # A draft, so the owner reviews it first. Publishing it runs catalog.yml,
+      # which adds the version to manifest.json.
+      - name: Create a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "dist/JellyStatus-$VERSION.zip" \
+            "dist/JellyStatus-$VERSION-linux-dependency-sources.zip" \
+            --draft --verify-tag --title "JellyStatus $VERSION" --generate-notes
