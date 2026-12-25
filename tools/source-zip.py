@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FOLDERS = ['.github', 'src', 'check', 'tools']
-ROOT_FILES = ['.gitignore', 'LICENSE', 'README.md', 'RELEASE.md', 'CLAUDE.md', 'manifest.json']
+ROOT_FILES = ['.gitignore', 'LICENSE', 'LICENSE-EXCEPTION', 'README.md', 'RELEASE.md', 'CLAUDE.md', 'manifest.json']
 TYPES = {'.cs', '.csproj', '.html', '.js', '.cjs', '.py', '.json', '.yml', '.md'}
 SKIP = {'bin', 'obj', '__pycache__'}
 

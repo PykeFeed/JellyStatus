@@ -79,4 +79,4 @@ The preview ZIP includes Linux x64, macOS and Windows x64 libraries. Only Linux 
 
 ## License
 
-JellyStatus source code is licensed under the [GNU General Public License v3.0](LICENSE). Bundled third-party libraries, including Discord's Social SDK, keep their own terms; see License-Notices.txt in the plugin ZIP.
+JellyStatus source code is licensed under the [GNU General Public License v3.0](LICENSE), with a [linking exception](LICENSE-EXCEPTION) for Discord's Social SDK. Bundled third-party libraries, including Discord's Social SDK, keep their own terms; see License-Notices.txt in the plugin ZIP.

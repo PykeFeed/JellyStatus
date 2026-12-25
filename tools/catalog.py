@@ -23,7 +23,7 @@ def meta(date):
 
 def build(runtime, destination, date):
     dll=ROOT/'src/bin/Release/net10.0/JellyStatus.dll'
-    files={'JellyStatus.dll':dll, 'License-Notices.txt':runtime/'License-Notices.txt','README.md':ROOT/'README.md','LICENSE':ROOT/'LICENSE'}
+    files={'JellyStatus.dll':dll, 'License-Notices.txt':runtime/'License-Notices.txt','README.md':ROOT/'README.md','LICENSE':ROOT/'LICENSE','LICENSE-EXCEPTION':ROOT/'LICENSE-EXCEPTION'}
     for lib in LIBS:
         f=runtime/SDK_DIR/lib
         if f.is_file(): files[SDK_DIR+lib]=f
@@ -44,7 +44,7 @@ def catalog(repo,file,manifest,date):
     with zipfile.ZipFile(file) as z:
         names=set(z.namelist())
         required={'JellyStatus.dll','meta.json','License-Notices.txt',SDK_DIR+LIBS[0]}
-        allowed=required|{'README.md','LICENSE'}|{SDK_DIR+name for name in LIBS}
+        allowed=required|{'README.md','LICENSE','LICENSE-EXCEPTION'}|{SDK_DIR+name for name in LIBS}
         required|={BUNDLE+'load-order.txt',BUNDLE+'packages.json',BUNDLE+'sources.json'}
         allowed|=required
         if not required<=names:raise SystemExit('Missing bundled native runtime')
