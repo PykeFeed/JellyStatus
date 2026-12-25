@@ -1,0 +1,37 @@
+**/bin/
+**/obj/
+**/native/
+**/discord_social_sdk/
+**/dependencies/
+*.dll
+*.so
+*.dylib
+*.zip
+*.account
+*.account.tmp
+.env
+jellystatus.account*
+jellystatus.*.json*
+dist/
+runtime/
+*.pdb
+__pycache__/
+
+# Third-party files: never commit
+vendor/
+debs/
+*.deb
+*.so.*
+*.lib
+*.aar
+*.kef
+*.dbg
+*.framework/
+*.xcframework/
+
+# Private working notes
+CLAUDE.md
+progress.md
+
+# Files saved by assistant apps
+Claude outputs/

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup>
+<Version>1.0.0</Version><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+<JFVersion Condition="'$(JFVersion)'==''">12.4.0</JFVersion>
+</PropertyGroup>
+<ItemGroup>
+<FrameworkReference Include="Microsoft.AspNetCore.App"/>
+<PackageReference Include="Jellyfin.Controller" Version="$(JFVersion)" ExcludeAssets="runtime"/>
+<PackageReference Include="Jellyfin.Model" Version="$(JFVersion)" ExcludeAssets="runtime"/>
+<EmbeddedResource Include="settings.html;me.html;editor.js"/>
+</ItemGroup>
+</Project>

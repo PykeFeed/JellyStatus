@@ -1,0 +1,20 @@
+[
+  {
+    "guid": "f4640e53-b2d1-43b8-ac44-597e00b75046",
+    "name": "JellyStatus",
+    "owner": "PykeFeed",
+    "category": "General",
+    "overview": "Discord Rich Presence for Jellyfin profiles.",
+    "description": "Server-side Discord activity for movies, episodes, music and Live TV. Requires a compatible native Discord Social SDK runtime.",
+    "versions": [
+      {
+        "version": "1.0.0.0",
+        "targetAbi": "12.4.0.0",
+        "timestamp": "2026-12-25T21:56:00Z",
+        "sourceUrl": "https://github.com/PykeFeed/JellyStatus/releases/download/v1.0.0/JellyStatus-1.0.0.zip",
+        "checksum": "152d6bbf362f7537d24003fa632f008d",
+        "changelog": "JellyStatus 1.0.0. See release notes for supported server platforms and configuration."
+      }
+    ]
+  }
+]

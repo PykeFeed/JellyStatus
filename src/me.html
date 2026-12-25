@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My JellyStatus</title>
+<style>
+:root{color-scheme:dark}body{background:#10141c;color:#ecf3fa;font:1rem/1.55 system-ui;margin:auto;padding:1.4rem;max-width:40rem}h1{letter-spacing:-.04em}h3{margin:2rem 0 .5rem;color:#8edcff}p{color:#bfcbda}button,select,input{background:#222d40;border:1px solid #475976;color:inherit;border-radius:.55rem;font:inherit;padding:.6rem}button{cursor:pointer;margin:0 .5rem .6rem 0}button:disabled{opacity:.5}button:hover{border-color:#8edcff}input[type=checkbox]{accent-color:#72cfff;width:1rem;height:1rem}#start,#link{background:#4054ce}strong{font-size:1.6rem;letter-spacing:.15em}#account{border-top:1px solid #384158;padding-top:1rem}
+</style></head><body>
+<h1>My JellyStatus</h1>
+<p id="info" role="status">Use Jellyfin Quick Connect to manage your own Discord activity.</p>
+<button id="start">Sign in with Jellyfin</button>
+<strong id="code"></strong>
+<section id="account" hidden>
+<button id="link">Sign in with Discord</button><button id="remove">Unlink Discord</button>
+<button id="logout">Sign out of this page</button>
+<p id="status"></p>
+<div id="editor"></div>
+</section>
+<script src="Me/editor.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+if(location.hash==='#return'){
+ $('start').hidden=true;$('info').textContent='Discord returned to Jellyfin. Go back to the original tab to check your connection.';return;
+}
+const base=new URL('../',location.href);
+// randomUUID() is missing on plain HTTP pages; getRandomValues() is not.
+let token='',device=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''),timer;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function api(path,body){
+ const auth='MediaBrowser Client="JellyStatus", Device="Browser", DeviceId="'+device+'", Version="1.0.0"'+(token?', Token="'+token+'"':'');
+ const response=await fetch(new URL(path,base),{method:body?'POST':'GET',cache:'no-store',redirect:'error',
+ headers:{Authorization:auth,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+ if(!response.ok)throw Error();
+ return response.status===204?{}:response.json();
+}
+const me=(path,body)=>api('JellyStatus/Me/'+path,body);
+const field=(o,k)=>o[k]??o[k[0].toLowerCase()+k.slice(1)];
+let lastLinked;
+async function refresh(force=false){
+ clearTimeout(timer);
+ if(!token)return;
+ const data=await me('Profile'),p=field(data,'Profile'),linked=field(p,'Linked');
+ $('status').textContent=field(p,'Message');
+ $('link').disabled=!field(data,'Enabled');$('remove').disabled=!linked;
+ if(!field(data,'Enabled'))$('status').textContent+=' · Ask your administrator to enable Discord sign-in.';
+ if(force||lastLinked!==linked)window.jellyStatusEditor($('editor'),p,field(data,'Libraries'),body=>me('Profile',body),()=>me('Test',{}));
+ lastLinked=linked;
+ timer=setTimeout(()=>refresh().catch(()=>{$('status').textContent='Session unavailable. Reload to sign in again.';}),5000);
+}
+$('start').onclick=async()=>{
+ $('start').disabled=true;
+ try{
+  const result=await api('QuickConnect/Initiate',{});
+  $('code').textContent=field(result,'Code');
+  $('info').textContent='In your signed-in Jellyfin client, open Quick Connect and approve this code. Do not send it to anyone.';
+  for(let i=0;i<60;i++){
+    await wait(3000);
+    const secret=field(result,'Secret');
+    const state=await api('QuickConnect/Connect?secret='+encodeURIComponent(secret));
+    if(!field(state,'Authenticated'))continue;
+    const login=await api('Users/AuthenticateWithQuickConnect',{Secret:secret});
+    token=field(login,'AccessToken');
+    $('code').textContent='';$('info').textContent='Signed in as '+field(field(login,'User'),'Name');
+    $('start').hidden=true;$('account').hidden=false;
+    await refresh(true);return;
+  }
+  throw Error();
+ }catch{$('info').textContent='Sign-in unavailable or expired. Check Quick Connect with your server administrator.';$('start').disabled=false;$('code').textContent='';}
+};
+$('link').onclick=async()=>{
+ const win=window.open('about:blank','_blank');
+ if(!win){$('status').textContent='Allow a new tab for Discord sign-in.';return;}
+ win.opener=null;
+ try{
+  const url=new URL(field(await me('Begin',{}),'Url'));
+  if(url.origin!=='https://discord.com'||url.pathname!=='/oauth2/authorize')throw Error();
+  win.location.replace(url.href);
+ }catch{win.close();$('status').textContent='Check the configured server address with your administrator.';}
+};
+$('remove').onclick=async()=>{if(confirm('Unlink your Discord account?')){await me('Forget',{});await refresh(true);}};
+$('logout').onclick=async()=>{clearTimeout(timer);try{await api('Sessions/Logout',{});}finally{token='';location.reload();}};
+})();
+</script></body></html>

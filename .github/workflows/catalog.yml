@@ -1,0 +1,32 @@
+name: Index published JellyStatus release
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+concurrency:
+  group: catalog-index
+jobs:
+  manifest:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Verify release and index the integrated package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_DATE: ${{ github.event.release.published_at }}
+        run: |
+          set -eu
+          gh release download "$RELEASE_TAG" --pattern "JellyStatus-${RELEASE_TAG#v}.zip" --dir dist
+          python3 tools/catalog.py --repo "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" --date "$RELEASE_DATE"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add manifest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Index JellyStatus $RELEASE_TAG"
+            git push
+          fi

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en"><head><title>JellyStatus</title></head><body>
+<div id="jsPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select">
+<div data-role="content"><div class="content-primary" style="max-width:42rem;margin:auto;line-height:1.5">
+<h1>JellyStatus</h1>
+<p id="jsStatus" role="status">Checking connection…</p>
+<p id="jsProgress" aria-live="polite">Step 1 of 4</p>
+<section id="jsStep1">
+<h2>Create your Discord application</h2>
+<p>Set this up once for your Jellyfin server. If you already have an application, choose it in the portal.</p>
+<a class="button-link" href="https://discord.com/developers/applications" target="_blank" rel="noopener noreferrer">Open Discord Developer Portal ↗</a>
+<ol>
+<li>Choose <strong>New Application</strong>. Its name may appear in your activity.</li>
+<li>Enable <strong>Discord Social SDK</strong> and turn on <strong>Public Client</strong> under OAuth2. Save your changes.</li>
+<li>Copy the <strong>Application ID</strong> from General Information.</li>
+</ol>
+<label for="jsApp">Discord application ID</label>
+<input is="emby-input" id="jsApp" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="Numbers only">
+<p>Keep your client secret and tokens private. JellyStatus only needs the ID.</p>
+<button type="button" id="jsNext" class="raised button-submit emby-button">Next · Register redirect</button>
+</section>
+<section id="jsStep2" hidden>
+<h2>Register this server</h2>
+<p id="jsHint"></p>
+<label for="jsCallback">Callback URL</label>
+<input is="emby-input" id="jsCallback" readonly style="width:100%;box-sizing:border-box">
+<button type="button" class="raised emby-button" id="jsCopy">Copy URL</button>
+<span id="jsCopied" role="status"></span>
+<p>In <a id="jsPortal" class="button-link" target="_blank" rel="noopener noreferrer">Discord OAuth2 settings ↗</a>, choose <strong>Add Redirect</strong>, paste this exact URL and save. If it is already listed, continue.</p>
+<button type="button" id="jsBack" class="raised emby-button">Back</button>
+<button type="button" id="jsSaved" class="raised button-submit emby-button">I saved the redirect</button>
+</section>
+<section id="jsStep3" hidden>
+<h2>Choose what to share</h2>
+<p>Discord will show movie and episode titles from this profile, including paused playback and private libraries. Relinking changes only the selected profile. The plugin may request public artwork from enabled metadata providers.</p>
+<label for="jsUser">Jellyfin profile</label>
+<select is="emby-select" id="jsUser"></select>
+<p>Approve in this browser within ten minutes. Discord will return you here automatically.</p>
+<button type="button" id="jsEdit" class="raised emby-button">Back</button>
+<button type="button" class="raised button-submit emby-button" id="jsBegin">Sign in with Discord</button>
+</section>
+<section id="jsStep4" hidden>
+<h2>✓ Setup completed</h2>
+<p>A Discord account is linked. Playback from linked profiles can now appear on Discord.</p>
+<button type="button" id="jsAnother" class="raised emby-button">Link another profile</button>
+<div id="jsDone">
+<button type="button" id="jsReset" class="raised emby-button" style="background:#c62828;color:#fff">Reset configuration</button>
+</div>
+<div id="jsConfirm" role="alertdialog" aria-labelledby="jsAsk" hidden>
+<p id="jsAsk"><strong>Are you sure you want to reset?</strong> This removes the saved application setup, self-service, every linked Discord account and all sharing preferences. It cannot be undone.</p>
+<button type="button" id="jsNo" class="raised emby-button">No, go back</button>
+<button type="button" id="jsYes" class="raised emby-button" style="background:#c62828;color:#fff">Reset</button>
+</div>
+</section>
+<p id="jsError" role="alert"></p>
+<hr style="opacity:.2;margin:1.5rem 0">
+<button type="button" id="jsRefresh" class="raised emby-button">Refresh status</button>
+<button type="button" id="jsCheck" class="raised emby-button">Check dependencies</button>
+<div id="jsResults" role="status"></div>
+<h2>Linked profiles</h2>
+<p>Each profile uses its own Discord account. Repeat setup for each person using the same application ID. Have each person approve their own account.</p>
+<div id="jsProfiles"></div>
+<h2>Profile preferences</h2>
+<select id="jsWhich" is="emby-select" aria-label="Manage a profile"></select>
+<div id="jsEditor"></div>
+<h2>Self-service</h2>
+<p id="jsSelf"></p>
+<p>Enable Jellyfin Quick Connect. After registering the callback, enter the application ID in step 1 and use the button below to let users link their own accounts. HTTPS is recommended: plain HTTP exposes sign-ins to others on the network.</p>
+<button type="button" id="jsEnable" class="raised emby-button">Enable self-service</button>
+<button type="button" id="jsDisable" class="raised emby-button">Disable self-service</button>
+</div></div>
+<script type="text/javascript">
+(function(){
+ const el=id=>document.getElementById('js'+id);
+ const call=(action,body)=>ApiClient.ajax({type:body?'POST':'GET',url:ApiClient.getUrl('JellyStatus/'+action),dataType:'json',contentType:'application/json',data:body?JSON.stringify(body):undefined});
+ const error=s=>{el('Error').textContent=s;if(s)el('Error').scrollIntoView?.({block:'nearest'});};
+ const guard=fn=>async()=>{try{await fn()}catch(e){error('Request failed. Check administrator access and reload Jellyfin Web.')}};
+ let current=1,started=false;
+ const confirming=on=>{el('Confirm').hidden=!on;el('Done').hidden=on;};
+ const step=n=>{
+   for(let i=1;i<=4;i++)el('Step'+i).hidden=i!==n;
+   el('Progress').textContent='Step '+n+' of 4'+(n===4?' · Completed':'');
+   current=n;confirming(false);
+   error('');
+ };
+ const names=new Map();
+ const key=id=>String(id).replace(/-/g,'').toLowerCase();
+ function render(rows){
+   const list=el('Profiles');list.replaceChildren();
+   if(!rows.length){list.textContent='No linked profiles yet.';return;}
+   rows.forEach(row=>{
+     const id=row.User||row.user;
+     const name=names.get(key(id))||id;
+     const line=document.createElement('p');
+     const label=document.createElement('span');
+     label.textContent=name+' · '+(row.Message||row.message)+' ';
+     const button=document.createElement('button');
+     button.type='button';button.className='raised emby-button';
+     button.textContent='Unlink';button.setAttribute('aria-label','Unlink '+name);
+     button.onclick=guard(async()=>{
+       if(!confirm('Remove the Discord connection for '+name+'?'))return;
+       await call('Forget',{User:id});await poll();el('Editor').replaceChildren();el('Which').value='';
+     });
+     line.append(label,button);list.append(line);
+   });
+ }
+ let timer,redirect='',safe=false;
+ const poll=guard(async()=>{
+   clearTimeout(timer);
+   const s=await call('Status');
+   const msg=s.Message||s.message;
+   el('Status').textContent=msg;
+   const rows=s.Profiles||s.profiles||[];
+   render(rows);
+   // Show the completed step for a finished setup, unless the administrator is working through the wizard.
+   const linked=rows.some(r=>r.Linked||r.linked);
+   if(linked&&current===1&&!started)step(4);
+   else if(!linked&&current===4)step(1);
+   if(['Linking','Connecting'].includes(msg)||rows.some(r=>['Linking','Connecting'].includes(r.Message||r.message)))timer=setTimeout(poll,2000);
+ });
+ el('Page').addEventListener('pagehide',()=>clearTimeout(timer));
+ el('Page').addEventListener('pageshow',guard(async()=>{
+   started=false;step(1);
+   const url=new URL(ApiClient.getUrl('JellyStatus/Callback'),location.href);
+   url.search='';url.hash='';
+   safe=url.origin===location.origin && (url.protocol==='https:'||url.protocol==='http:');
+   redirect=safe?url.href:'';
+   el('Callback').value=redirect;
+   for(const id of ['Copy','Saved','Begin'])el(id).disabled=!safe;
+   el('Hint').textContent=!safe?'Open Jellyfin Web directly at your server address.':url.protocol==='http:'?'Use this same address whenever you link Discord. It is plain HTTP, so others on the network can read your sign-in. Use it only on a network you trust.':'Use this same Jellyfin address whenever you link Discord.';
+   const users=await ApiClient.ajax({type:'GET',url:ApiClient.getUrl('Users'),dataType:'json'});
+   el('User').replaceChildren(new Option('Choose a profile',''));
+   names.clear();
+   users.forEach(u=>{names.set(key(u.Id),u.Name);el('User').add(new Option(u.Name,u.Id));});
+   await poll();
+   el('Which').replaceChildren(new Option('Manage a profile',''));
+   users.forEach(u=>el('Which').add(new Option(u.Name,u.Id)));
+   const cfg=await call('Server');selfStatus(cfg.Configuration||cfg.configuration);
+ }));
+ function selfStatus(cfg){
+   el('Self').textContent=cfg?'User page · '+(cfg.Redirect||cfg.redirect).replace(/Callback$/,'Me'):'Discord self-service sign-in disabled.';
+   if(cfg)el('App').value=cfg.App||cfg.app;
+ }
+ el('Enable').onclick=guard(async()=>{
+   if(!safe||!/^[1-9][0-9]{0,19}$/.test(appId()))return error('Enter your application ID and open Jellyfin at your server address.');
+   const cfg={App:appId(),Redirect:redirect};
+   await call('Server',cfg);selfStatus(cfg);error('');
+ });
+ el('Disable').onclick=guard(async()=>{await call('Server',{App:'',Redirect:''});selfStatus(null);});
+ el('Check').onclick=guard(async()=>{
+   const report=await call('Diagnostics'),out=el('Results');out.replaceChildren();
+   Object.entries(report).forEach(([key,value])=>{const row=document.createElement('p');row.textContent=key+' · '+value;out.append(row);});
+ });
+ el('Which').onchange=guard(async()=>{
+   const id=el('Which').value,root=el('Editor');root.replaceChildren();
+   if(!id)return;
+   if(!window.jellyStatusEditor)await new Promise((resolve,reject)=>{
+     const js=document.createElement('script');js.onload=resolve;js.onerror=reject;
+     js.src=ApiClient.getUrl('JellyStatus/Me/editor.js');document.head.append(js);
+   });
+   const [p,libs]=await Promise.all([call('Profile/'+id),call('Libraries')]);
+   if(id===el('Which').value)window.jellyStatusEditor(root,p,libs,data=>call('Profile/'+id,data),async()=>{await call('Test/'+id,{});await poll();});
+ });
+ el('Refresh').onclick=poll;
+ const appId=()=>el('App').value.trim();
+ el('Next').onclick=()=>{
+   if(!/^[1-9][0-9]{0,19}$/.test(appId()))return error('Enter the numeric application ID from Discord.');
+   el('Portal').href='https://discord.com/developers/applications/'+appId()+'/oauth2';
+   el('Copied').textContent='';started=true;step(2);
+ };
+ el('Copy').onclick=async()=>{
+   if(!safe)return;
+   try{await navigator.clipboard.writeText(redirect);el('Copied').textContent='Copied.';return;}catch(e){}
+   // Plain HTTP pages have no clipboard API; the older copy command still works there.
+   el('Callback').focus();el('Callback').select();
+   let done=false;try{done=document.execCommand('copy');}catch(e){}
+   el('Copied').textContent=done?'Copied.':'URL selected. Use Copy on your device.';
+ };
+ el('Back').onclick=()=>step(1);
+ el('Saved').onclick=()=>{if(safe)step(3)};
+ el('Edit').onclick=()=>step(2);
+ el('Another').onclick=()=>{started=true;step(1);};
+ el('Reset').onclick=()=>confirming(true);
+ el('No').onclick=()=>confirming(false);
+ el('Yes').onclick=guard(async()=>{
+   el('Yes').disabled=true;
+   try{
+     await call('Reset',{});
+     el('App').value='';el('Editor').replaceChildren();el('Which').value='';el('Results').replaceChildren();
+     selfStatus(null);started=false;step(1);await poll();
+   }finally{el('Yes').disabled=false;}
+ });
+ el('Begin').onclick=guard(async()=>{
+   const user=el('User').value;
+   if(!safe||!user)return error('Choose a Jellyfin profile first.');
+   el('Begin').disabled=true;
+   try{
+     const result=await call('Begin',{App:appId(),User:user,Url:redirect,Page:location.origin+location.pathname+location.hash});
+     const next=new URL(result.Url||result.url);
+     if(next.origin!=='https://discord.com'||next.pathname!=='/oauth2/authorize')throw Error();
+     location.assign(next.href);
+   }finally{el('Begin').disabled=false;}
+ });
+})();
+</script></div></body></html>
