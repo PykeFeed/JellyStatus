@@ -65,3 +65,12 @@ builds. Do not impose restrictions on debugging permitted by their licenses.
 Review Discord SDK eligibility and distribution terms separately.
 A source-only Git push still compiles without SDK or system library binaries;
 the compiled release is assembled by the maintainer.
+
+## Automated release
+
+`.github/workflows/release.yml` builds a draft release when a `v<version>` tag is pushed. It needs:
+
+1. A private repository `JellyStatus-dependencies` holding `discord_social_sdk/` and `other_dependencies/`.
+2. A read-only deploy key on that repository, with the private key saved as the `DEPS_DEPLOY_KEY` Actions secret here.
+
+Then set the version in src/JellyStatus.csproj, commit, and run `git tag v1.0.0` and `git push origin main v1.0.0` with that version. Review the draft on the Releases page and publish it; catalog.yml then updates manifest.json.
