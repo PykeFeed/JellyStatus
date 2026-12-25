@@ -2,7 +2,7 @@
   <img src="JellyStatus_banner.png" alt="JellyStatus banner" width="100%">
 </p>
 
-# <img src="JellyStatus_icon.png" alt="" width="40" align="top"> JellyStatus 1.0.0
+# JellyStatus
 
 Share Jellyfin activity through Discord's native Social SDK. JellyStatus runs inside Jellyfin. Each administrator supplies their own Discord application. No developer-hosted service is required.
 
