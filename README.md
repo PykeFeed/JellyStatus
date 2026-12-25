@@ -1,4 +1,4 @@
-# JellyStatus 1.0.0 · Jellyfin 12.4 preview
+# JellyStatus 1.0.0
 
 Share Jellyfin activity through Discord's native Social SDK. JellyStatus runs inside Jellyfin. Each administrator supplies their own Discord application. No developer-hosted service is required.
 
@@ -76,3 +76,7 @@ For manual builds, copy src/bin/Release/net10.0/JellyStatus.dll into a plugin fo
 | Windows x64 | bin/release/discord_partner_sdk.dll |
 
 The preview ZIP includes Linux x64, macOS and Windows x64 libraries. Only Linux ran native tests, including a minimal Debian 12 glibc root without the 28 bundled libraries installed. Version 1.0.0 also loaded on a Jellyfin 12.4 server on Ubuntu 24.04. See RELEASE.md in the source archive for catalog publishing.
+
+## License
+
+JellyStatus source code is licensed under the [GNU General Public License v3.0](LICENSE). Bundled third-party libraries, including Discord's Social SDK, keep their own terms; see License-Notices.txt in the plugin ZIP.
