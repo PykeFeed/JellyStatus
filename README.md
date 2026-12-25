@@ -4,11 +4,36 @@ Share Jellyfin activity through Discord's native Social SDK. JellyStatus runs in
 
 This build has passed offline tests. Live Discord authorization, artwork delivery, Quick Connect, catalog installation and activity visibility still need testing in a running Jellyfin deployment. Use a test profile first.
 
-## Install or upgrade on Unraid
+## Installation
 
-1. Confirm Jellyfin 12.4 and locate the plugins directory from the Jellyfin startup log and the Docker volume mapping. It may be /config/plugins or /config/data/plugins inside the container. Back up the data directory and ASP.NET Core Data Protection keys before upgrading.
-2. Stop Jellyfin. Move your previous JellyStatus folder outside the plugins directory. Create a fresh JellyStatus folder and extract **all** the contents of the release ZIP into it. The archive has JellyStatus.dll at its root, and meta.json beside it, the official SDK in dependencies/discord_sdk/ and the private Linux runtime in dependencies/other_dependencies/linux-x64/. Keep meta.json and the whole dependencies directory intact. Without meta.json, Jellyfin tries to load the Windows SDK DLL as a plugin assembly and disables JellyStatus.
-3. Restart Jellyfin. Reload Jellyfin Web and open Dashboard → Plugins → JellyStatus. Click **Check dependencies**: the SDK and its bundled runtime should report loaded. No apt, sudo, container modification or separate Discord desktop client is required.
+JellyStatus needs Jellyfin 12.4. Install it from the plugin repository, or copy the release ZIP by hand.
+
+### From the plugin repository (recommended)
+
+1. In Jellyfin, open Dashboard → Plugins, then the repository settings, and add this repository URL:
+
+       https://raw.githubusercontent.com/PykeFeed/JellyStatus/main/manifest.json
+
+2. Find **JellyStatus** in the catalog and install it.
+3. Restart Jellyfin.
+
+If you copied JellyStatus in by hand before, stop Jellyfin and remove that folder from the plugins directory first.
+
+### Manual installation
+
+1. Download `JellyStatus-<version>.zip` from the [releases page](https://github.com/PykeFeed/JellyStatus/releases).
+2. Stop Jellyfin. Create a JellyStatus folder in the Jellyfin plugins directory (the startup log shows where it is) and extract **all** the contents of the ZIP into it. Keep JellyStatus.dll, meta.json and the whole dependencies directory together. Without meta.json, Jellyfin tries to load the Windows SDK DLL as a plugin assembly and disables JellyStatus.
+3. Start Jellyfin.
+
+### After installing
+
+Reload Jellyfin Web, open Dashboard → Plugins → JellyStatus and click **Check dependencies**. The SDK and its bundled runtime should report loaded. No extra system packages or Discord desktop client are required.
+
+### Upgrading
+
+Back up the Jellyfin data directory and ASP.NET Core Data Protection keys first. For a repository install, update JellyStatus from Dashboard → Plugins and restart. For a manual install, stop Jellyfin, move the old JellyStatus folder out of the plugins directory, and extract the new ZIP into a fresh folder.
+
+### Platform support
 
 The Linux x64 archive includes the four previously missing libraries (atomic, ALSA, PulseAudio and X11) and their complete non-core ELF dependency graph from Debian 12 amd64. The plugin loads these from its own directory, reusing libraries already mapped by the host, and never installs OS packages or sets global loader variables. It still requires a compatible glibc-based Jellyfin/.NET installation (tested on a minimal glibc 2.36 environment and Debian 13). Core system libraries, firmware, drivers, libc and the ELF loader are not shipped or replaced. Linux ARM64 and musl are not supported. The ZIP also carries the vendor runtime for macOS and Windows x64. Neither has been run on a real host.
 
