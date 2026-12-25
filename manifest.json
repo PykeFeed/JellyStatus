@@ -4,6 +4,7 @@
     "name": "JellyStatus",
     "owner": "PykeFeed",
     "category": "General",
+    "imageUrl": "https://raw.githubusercontent.com/PykeFeed/JellyStatus/main/JellyStatus_banner.png",
     "overview": "Discord Rich Presence for Jellyfin profiles.",
     "description": "Server-side Discord activity for movies, episodes, music and Live TV. Requires a compatible native Discord Social SDK runtime.",
     "versions": [

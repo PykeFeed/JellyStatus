@@ -8,6 +8,7 @@ VERSION = PROJECT.findtext('.//Version')
 ABI = PROJECT.findtext('.//JFVersion')
 GUID = 'f4640e53-b2d1-43b8-ac44-597e00b75046'
 ASSET = f'JellyStatus-{VERSION}.zip'
+BANNER = 'JellyStatus_banner.png'
 BUNDLE = 'dependencies/other_dependencies/linux-x64/'
 SDK_DIR = 'dependencies/discord_sdk/'
 LIBS = ['libdiscord_partner_sdk.so','libdiscord_partner_sdk.dylib','discord_partner_sdk.dll']
@@ -19,11 +20,11 @@ def meta(date):
         'description':'Server-side Discord activity for movies, episodes, music and Live TV.',
         'guid':GUID,'name':'JellyStatus','overview':'Discord Rich Presence for Jellyfin profiles.',
         'owner':'PykeFeed','targetAbi':ABI+'.0','timestamp':date,'version':VERSION+'.0',
-        'status':'Active','autoUpdate':True,'assemblies':['JellyStatus.dll']}
+        'status':'Active','autoUpdate':True,'assemblies':['JellyStatus.dll'],'imagePath':BANNER}
 
 def build(runtime, destination, date):
     dll=ROOT/'src/bin/Release/net10.0/JellyStatus.dll'
-    files={'JellyStatus.dll':dll, 'License-Notices.txt':runtime/'License-Notices.txt','README.md':ROOT/'README.md','LICENSE':ROOT/'LICENSE','LICENSE-EXCEPTION':ROOT/'LICENSE-EXCEPTION'}
+    files={'JellyStatus.dll':dll, 'License-Notices.txt':runtime/'License-Notices.txt','README.md':ROOT/'README.md','LICENSE':ROOT/'LICENSE','LICENSE-EXCEPTION':ROOT/'LICENSE-EXCEPTION',BANNER:ROOT/BANNER}
     for lib in LIBS:
         f=runtime/SDK_DIR/lib
         if f.is_file(): files[SDK_DIR+lib]=f
@@ -44,7 +45,7 @@ def catalog(repo,file,manifest,date):
     with zipfile.ZipFile(file) as z:
         names=set(z.namelist())
         required={'JellyStatus.dll','meta.json','License-Notices.txt',SDK_DIR+LIBS[0]}
-        allowed=required|{'README.md','LICENSE','LICENSE-EXCEPTION'}|{SDK_DIR+name for name in LIBS}
+        allowed=required|{'README.md','LICENSE','LICENSE-EXCEPTION',BANNER}|{SDK_DIR+name for name in LIBS}
         required|={BUNDLE+'load-order.txt',BUNDLE+'packages.json',BUNDLE+'sources.json'}
         allowed|=required
         if not required<=names:raise SystemExit('Missing bundled native runtime')
@@ -86,6 +87,7 @@ def catalog(repo,file,manifest,date):
     entry={'guid':GUID,'name':'JellyStatus','owner':repo.split('/')[0],'category':'General',
         'overview':'Discord Rich Presence for Jellyfin profiles.',
         'description':'Server-side Discord activity for movies, episodes, music and Live TV. Requires a compatible native Discord Social SDK runtime.',
+        'imageUrl':f'https://raw.githubusercontent.com/{repo}/main/{BANNER}',
         'versions':versions}
     manifest.write_text(json.dumps([entry],indent=2)+'\n')
     print(file,release['checksum'],release['sourceUrl'])
