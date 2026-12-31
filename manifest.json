@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/PykeFeed/JellyStatus/main/JellyStatus_banner.png",
     "versions": [
       {
+        "version": "1.0.1.0",
+        "targetAbi": "12.4.0.0",
+        "timestamp": "2026-12-31T04:10:23Z",
+        "sourceUrl": "https://github.com/PykeFeed/JellyStatus/releases/download/v1.0.1/JellyStatus-1.0.1.zip",
+        "checksum": "ded6a860c0d806e3f6b12f9bfe8df4d4",
+        "changelog": "JellyStatus 1.0.1. See release notes for supported server platforms and configuration."
+      },
+      {
         "version": "1.0.0.0",
         "targetAbi": "12.4.0.0",
         "timestamp": "2026-12-25T23:09:31Z",
