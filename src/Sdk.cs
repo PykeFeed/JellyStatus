@@ -76,6 +76,10 @@ internal sealed class Sdk : IPresence
     static extern void DropActivity(ref nint a);
     [DllImport("jellystatus_native",EntryPoint="Discord_Activity_SetType",CallingConvention=CallingConvention.Cdecl)]
     static extern void Type(ref nint a,int type);
+    [DllImport("jellystatus_native",EntryPoint="Discord_Activity_SetName",CallingConvention=CallingConvention.Cdecl)]
+    static extern void Name(ref nint a,Str value);
+    [DllImport("jellystatus_native",EntryPoint="Discord_Activity_Name",CallingConvention=CallingConvention.Cdecl)]
+    static extern void ReadName(ref nint a,out Str value);
     [DllImport("jellystatus_native",EntryPoint="Discord_Activity_SetDetails",CallingConvention=CallingConvention.Cdecl)]
     static extern void Details(ref nint a,ref Str value);
     [DllImport("jellystatus_native",EntryPoint="Discord_Activity_SetState",CallingConvention=CallingConvention.Cdecl)]
@@ -158,8 +162,8 @@ internal sealed class Sdk : IPresence
         fixed(byte* a=bytes) Update(ref client,1,new((nint)a,(nuint)bytes.Length),Done,FreeCallback,Pin(t));
         return t.Task;
     }
-    public Task<bool> Publish(Card card)=>Watch(card.Title,card.State,false,card.Image,card.Start,card.End,card.Type,card.Display);
-    public unsafe Task<bool> Watch(string title,string state,bool test=false,string? image=null,ulong start=0,ulong end=0,int type=3,int display=0){
+    public Task<bool> Publish(Card card)=>Watch(card.Title,card.State,false,card.Image,card.Start,card.End,card.Type,card.Display,card.Name);
+    public unsafe Task<bool> Watch(string title,string state,bool test=false,string? image=null,ulong start=0,ulong end=0,int type=3,int display=0,string name=""){
         nint a=0;NewActivity(ref a);
         try {
             Type(ref a,type);Display(ref a,ref display);
@@ -167,6 +171,10 @@ internal sealed class Sdk : IPresence
             fixed(byte* p=x,q=y){
                 var d=new Str((nint)p,(nuint)x.Length);var s=new Str((nint)q,(nuint)y.Length);
                 Details(ref a,ref d);State(ref a,ref s);
+            }
+            if(name.Length>0){
+                var bytes=Encoding.UTF8.GetBytes(name);
+                fixed(byte* ptr=bytes)Name(ref a,new((nint)ptr,(nuint)bytes.Length));
             }
             if(image!=null){
                 nint assets=0;NewAssets(ref assets);
@@ -189,6 +197,10 @@ internal sealed class Sdk : IPresence
             }
             if(test){
                 if(ReadType(ref a)!=type||ReadDisplay(ref a,out var mode)==0||mode!=display)return Task.FromResult(false);
+                if(name.Length>0){
+                    ReadName(ref a,out var shown);
+                    try{if(shown.ToString()!=name)return Task.FromResult(false);}finally{Free(shown.Data);}
+                }
                 if(start>0){
                     if(GetTimes(ref a,out var t0)==0)return Task.FromResult(false);
                     try{if(Start(ref t0)!=start||End(ref t0)!=end)return Task.FromResult(false);}

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using JellyStatus;
 using System.Security.Claims;
 using MediaBrowser.Controller.Session;
@@ -64,6 +65,11 @@ internal static class Features {
     Check(new Preferences().Expand("{genre} · {status}",film,"Watching")=="Watching");
     Check(new Preferences().Expand("{title} ({genre})",film,"")=="Film");
     Check(new Preferences().Expand("{genre}",film,"")=="");
+    Check(film.Render(null).Name==""&&film.Render(null,new(){AppName="  "}).Name=="");
+    Check(film.Render(null,new(){AppName="Movie Night"}).Name=="Movie Night"&&film.Render(null,new(){AppName="{title}"}).Name=="Film");
+    Check(!film.Render(null).Equivalent(film.Render(null,new(){AppName="Movie Night"})));
+    Check(!new Preferences{AppName=new('x',257)}.Valid()&&!new Preferences{AppName=null!}.Valid());
+    Check(JsonSerializer.Deserialize<Preferences>("{\"Details\":\"{title}\"}")!.Valid());
     var library=new MediaBrowser.Controller.Entities.Movies.Movie{Id=Guid.NewGuid(),Genres=["Animation","Comedy","Family","Drama"]};
     var movie=new PlaybackProgressEventArgs{Session=session,Item=library,MediaInfo=new(){Id=library.Id,Name="Klaus",Type=BaseItemKind.Movie}};
     Check(Playback.Read(session,movie,now)!.Genre=="Animation, Comedy, Family");

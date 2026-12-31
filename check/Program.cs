@@ -27,6 +27,7 @@ Console.WriteLine(Sdk.PresenceScopes());
 if(!sdk.Watch("Película 🎞","Jellyfin",true).Result) return 1;
 if(!sdk.Watch("Movie","Watching on Jellyfin",true,"https://image.tmdb.org/t/p/w500/sample.jpg",1800000000000,1800000060000).Result)return 3;
 if(!sdk.Watch("Song","Artist",true,null,0,0,2,2).Result)return 4;
+if(!sdk.Watch("Movie","Playing",true,null,0,0,3,0,"Película 🎞").Result)return 5;
 sdk.Tick();
 var task=sdk.Authenticate("offline-test-only");for(int j=0;j<100 && !task.IsCompleted;j++){sdk.Tick();Thread.Sleep(10);}Console.WriteLine(task.Status);if(!task.IsCompleted)return 2;
 }

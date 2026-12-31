@@ -227,7 +227,8 @@ public sealed partial class Bridge(ISessionManager sessions,IApplicationPaths pa
                     if(tests.TryGetValue(user,out var until)){
                         if(now<until&&prefs.Enabled){
                             p.Step(new Card("JellyStatus · Connection test","Testing Discord activity",null,
-                                (ulong)(until-30000),(ulong)until,Guid.Empty,3,prefs.Display),now);
+                                (ulong)(until-30000),(ulong)until,Guid.Empty,3,prefs.Display,
+                                string.IsNullOrWhiteSpace(prefs.AppName)||prefs.AppName.Contains('{')?"":Playback.Limit(prefs.AppName.Trim())),now);
                             if(before!=p.Status)Message=p.Status;
                             continue;
                         }

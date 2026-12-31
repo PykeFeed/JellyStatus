@@ -7,9 +7,9 @@ using MediaBrowser.Model.Providers;
 using System.Text;
 namespace JellyStatus;
 
-internal record Card(string Title,string State,string? Image,ulong Start,ulong End,Guid Item,int Type=3,int Display=0){
+internal record Card(string Title,string State,string? Image,ulong Start,ulong End,Guid Item,int Type=3,int Display=0,string Name=""){
     // Keep the original timestamps across ordinary progress notifications.
-    public bool Equivalent(Card other)=>Type==other.Type && Display==other.Display && Title==other.Title && State==other.State &&
+    public bool Equivalent(Card other)=>Type==other.Type && Display==other.Display && Name==other.Name && Title==other.Title && State==other.State &&
         Item==other.Item && Image==other.Image && Math.Abs((long)Start-(long)other.Start)<2000 &&
         Math.Abs((long)End-(long)other.End)<2000;
 }
@@ -17,7 +17,7 @@ internal record Playback(Guid User,string Session,string? PlayId,Guid Item,strin
     long Position,long Duration,long Seen,BaseItem? Media,Guid? Series){
     public string Kind="Movie",Client="",Device="",Name="",Show="",Number="",Year="",Artist="",Album="",Channel="",Genre="";
     public Guid[]? Libraries;
-    static string Limit(string text){
+    internal static string Limit(string text){
         var trimmed=new StringBuilder();
         int bytes=0;
         foreach(var r in text.EnumerateRunes()){
@@ -76,9 +76,10 @@ internal record Playback(Guid User,string Session,string? PlayId,Guid Item,strin
             (Kind=="Music"?"Listening on ":Kind=="Live TV"?"Live on ":"Watching on ")+(prefs.Client&&Client.Length>0?Client:"Jellyfin");
         var title=prefs.Expand(prefs.Details,this,status);
         var state=prefs.Expand(prefs.State,this,status);
+        var name=prefs.Expand(prefs.AppName,this,status);
         return new(Limit(title.Length==0?Kind:title),Limit(state.Length==0?status:state),
             prefs.Artwork?image:null,Paused||!progress?0:(ulong)start,
-            Paused||!progress||Duration==0?0:(ulong)(start+Duration),Item,Kind=="Music"?2:3,prefs.Display);
+            Paused||!progress||Duration==0?0:(ulong)(start+Duration),Item,Kind=="Music"?2:3,prefs.Display,name.Length==0?"":Limit(name));
     }
 }
 

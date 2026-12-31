@@ -17,10 +17,12 @@ public sealed record Preferences {
     public string Ignore {get;init;}="";
     public int Display {get;init;}=2;
     public Guid[] Hidden {get;init;}=[];
+    // Replaces the Discord application name on the card. Empty keeps the registered name.
+    public string AppName {get;init;}="";
     public string Details {get;init;}="{title} ({year})";
     public string State {get;init;}="{status}";
     public bool Valid()=>Display is >=0 and <=2 && Hidden is {Length:<=512} && !Hidden.Contains(Guid.Empty)
-        && Ignore is {Length:<=1000} && Details is {Length:>0 and <=256} && State is {Length:<=256}
+        && Ignore is {Length:<=1000} && Details is {Length:>0 and <=256} && State is {Length:<=256} && AppName is {Length:<=256}
         && !string.IsNullOrWhiteSpace(Details);
     internal bool Allows(Playback p){
         if(!Enabled||p.Paused&&!Paused||!(p.Kind switch{"Movie"=>Movies,"Episode"=>Episodes,"Music"=>Music,"Live TV"=>LiveTv,_=>false}))return false;
