@@ -58,6 +58,15 @@ internal static class Features {
     Check(new Preferences().Expand("{title} ({year})",film,"")=="Film (2026)");
     Check(new Preferences().Expand("{title} ({year})",film with{Title="Film (2026)"},"")=="Film (2026)");
     Check(new Preferences().Expand("{title} ({year})",film with{Year=""},"")=="Film");
+    var genres=film with{Genre="Animation, Comedy"};
+    Check(new Preferences().Expand("{status} · {genre}",genres,"Watching")=="Watching · Animation, Comedy");
+    Check(new Preferences().Expand("{status} · {genre}",film,"Watching")=="Watching");
+    Check(new Preferences().Expand("{genre} · {status}",film,"Watching")=="Watching");
+    Check(new Preferences().Expand("{title} ({genre})",film,"")=="Film");
+    Check(new Preferences().Expand("{genre}",film,"")=="");
+    var library=new MediaBrowser.Controller.Entities.Movies.Movie{Id=Guid.NewGuid(),Genres=["Animation","Comedy","Family","Drama"]};
+    var movie=new PlaybackProgressEventArgs{Session=session,Item=library,MediaInfo=new(){Id=library.Id,Name="Klaus",Type=BaseItemKind.Movie}};
+    Check(Playback.Read(session,movie,now)!.Genre=="Animation, Comedy, Family");
     var card=song.Render(null,prefs);
     Check(!new Preferences().Allows(song)&&prefs.Allows(song)&&card.Type==2&&card.Display==2);
     Check(card.Title=="Band / Track"&&card.State=="Album · Music app");

@@ -43,7 +43,7 @@ window.jellyStatusEditor=function(root,profile,libraries,save,test){
  ['Application name','State','Details'].forEach((s,i)=>select.add(new Option(s,i)));
  select.value=String(read(p,'Display'));
  input('Details template','Details','text');input('State template','State','text');
- el('p','Fields · {title} {name} {year} {series} {episode} {artist} {album} {channel} {type} {client} {status}');
+ el('p','Fields · {title} {name} {year} {series} {episode} {artist} {album} {channel} {type} {genre} {client} {status}');
  el('p','Use {title} ({year}) and {status} for the defaults. Empty results fall back to the media type or playback status.');
  const message=el('p');message.setAttribute('role','status');
  function action(text,fn){

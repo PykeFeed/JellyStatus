@@ -30,9 +30,11 @@ public sealed record Preferences {
         return Hidden.Length==0 || p.Libraries is {Length:>0} ids && !Hidden.Intersect(ids).Any();
     }
     internal string Expand(string pattern,Playback p,string status){
+        // Without genres, drop the field together with the separator or brackets around it.
+        if(p.Genre.Length==0)pattern=Regex.Replace(pattern,@"\s*\(\{genre\}\)|\s*[·|/,-]\s*\{genre\}|^\s*\{genre\}\s*[·|/,-]\s*","");
         var text=Regex.Replace(pattern,@"\{([a-z]+)\}",m=>m.Groups[1].Value switch {
             "title"=>p.Title,"name"=>p.Name,"series"=>p.Show,"episode"=>p.Number,"year"=>p.Year,
-            "artist"=>p.Artist,"album"=>p.Album,"channel"=>p.Channel,"type"=>p.Kind,
+            "artist"=>p.Artist,"album"=>p.Album,"channel"=>p.Channel,"type"=>p.Kind,"genre"=>p.Genre,
             "client"=>Client?p.Client:"","status"=>status,_=>m.Value
         });
         // No year leaves "()", and some library titles already end with the year.

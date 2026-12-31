@@ -15,7 +15,7 @@ internal record Card(string Title,string State,string? Image,ulong Start,ulong E
 }
 internal record Playback(Guid User,string Session,string? PlayId,Guid Item,string Title,bool Paused,
     long Position,long Duration,long Seen,BaseItem? Media,Guid? Series){
-    public string Kind="Movie",Client="",Device="",Name="",Show="",Number="",Year="",Artist="",Album="",Channel="";
+    public string Kind="Movie",Client="",Device="",Name="",Show="",Number="",Year="",Artist="",Album="",Channel="",Genre="";
     public Guid[]? Libraries;
     static string Limit(string text){
         var trimmed=new StringBuilder();
@@ -26,6 +26,15 @@ internal record Playback(Guid User,string Session,string? PlayId,Guid Item,strin
             trimmed.Append(r.ToString());
         }
         return trimmed.Length<2?trimmed+" · Jellyfin":trimmed.ToString();
+    }
+    // The now-playing details may omit genres, so they come from the library item.
+    // Episodes rarely have their own and use the series genres instead.
+    static string Genres(BaseItem? media,string[]? listed){
+        var found=media?.Genres??[];
+        if(found.Length==0&&media is MediaBrowser.Controller.Entities.TV.Episode ep)
+            try{found=ep.Series?.Genres??[];}catch(Exception){}
+        if(found.Length==0)found=listed??[];
+        return string.Join(", ",found.Where(g=>!string.IsNullOrWhiteSpace(g)).Take(3));
     }
     internal static Playback? Read(SessionInfo session,PlaybackProgressEventArgs? e,long now){
         var item=e?.MediaInfo??session.NowPlayingItem;
@@ -51,6 +60,7 @@ internal record Playback(Guid User,string Session,string? PlayId,Guid Item,strin
             media?.Id==item.Id?media:null,item.SeriesId){
             Kind=kind,Name=name??"",Show=item.SeriesName??"",Year=item.ProductionYear?.ToString()??"",
             Artist=artist,Album=item.Album??"",Channel=kind=="Live TV"?channel:"",Number=number,
+            Genre=Genres(media?.Id==item.Id?media:null,item.Genres),
             Client=e?.ClientName??session.Client??"",Device=e?.DeviceName??session.DeviceName??""};
     }
     static string Clock(long ms){
